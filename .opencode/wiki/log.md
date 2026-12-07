@@ -1,5 +1,12 @@
 # Wiki log
 
+## [2026-12-07] release | 0.4.0 + 0.5.0 approved — `latest` stuck on 0.4.0, fix pending
+The browser approval published both stages, but out of order: 0.5.0 at
+15:12:57Z, 0.4.0 at 15:13:08Z. The `latest` dist-tag follows publication
+order, so it points at 0.4.0 — the build without auto-naming. Fix needs an
+authenticated CLI (`npm dist-tag add opencode-crosstalk@0.5.0 latest`; the
+web UI cannot edit dist-tags and this checkout has no npm session).
+
 ## [2026-12-07] release | v0.5.0 staged — auto-assigned session names
 Pushed the auto-naming work (`2b097dd`), cut `v0.5.0` with
 `npm version minor` (`9c70bd8`), pushed `main` + tag. Run 47849529954 went
