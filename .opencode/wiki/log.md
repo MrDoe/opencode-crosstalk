@@ -1,5 +1,13 @@
 # Wiki log
 
+## [2026-12-07] release | v0.5.0 staged — auto-assigned session names
+Pushed the auto-naming work (`2b097dd`), cut `v0.5.0` with
+`npm version minor` (`9c70bd8`), pushed `main` + tag. Run 47849529954 went
+green: check, tag-vs-package.json verification, and the OIDC stage of 0.5.0.
+Approval is pending in the npm web UI (browser 2FA — staged versions cannot
+be approved with an OIDC token); the 0.4.0 stage from 2026-11-26 is still
+awaiting approval too, so the live version remains 0.3.0 until one lands.
+
 ## [2026-12-07] change | every session auto-names itself — no more "crosstalk"
 Every session without a declared name rendered under the plugin's own name
 (TUI fallback `?? "crosstalk"`), so the directory showed the same face for
