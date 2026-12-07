@@ -139,11 +139,19 @@ never fires.
   them inward.
 - **Mailboxes are intentionally not persisted.** Peers and leases survive a
   reload via `ctx.storage`; messages do not. Don't "fix" this.
-- **Human names are declared, unique, and optional.** `crosstalk_status
+- **Human names are unique, and every session ends up with one.** `crosstalk_status
   { name }` gives a session a nickname so the user can address it ("tell
   George…"); it lives in `Declared` and travels on messages as `fromName`.
   Uniqueness is enforced case-insensitively among the *visible* peers, and a
-  taken name is refused without touching the rest of the declaration.
+  taken name is refused without touching the rest of the declaration. A
+  session that never names itself is named for it: `declare`,
+  `autoDeclareFromTitle`, and the startup `assignNames()` backfill draw from
+  the curated pool in `src/core/names.ts` — plain human first names only, at
+  most 6 characters, no tool/product words (a "Wiki" or "Bot" reads as the
+  plugin talking) — chosen by hashing the session id into the pool and probing
+  forward past taken names, so the pick is stable and never collides. The
+  TUI's `?? "crosstalk"` is a last-resort fallback now, not the normal face
+  of a session.
 - **The TUI plugin talks to the server plugin over RPC, not storage.** The
   server registers the `crosstalk` RPC (`directory` method + debounced `changed`
   event) in `src/index.ts`; the CLI plugin calls it **location-scoped**

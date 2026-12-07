@@ -198,6 +198,12 @@ export default Plugin.define({
       const snapshot = await store.load(projectID)
       if (snapshot) mesh.restore(snapshot)
     }
+    // Records restored from a snapshot written before auto-naming existed
+    // (and sessions that never called `crosstalk_status`) get a unique human
+    // name now — the only place a name is assigned outside `declare` and
+    // `autoDeclareFromTitle`. Runs first so the portrait backfill below can
+    // seed with it, exactly like the `declare` path.
+    mesh.assignNames()
     // Sessions that declared a task before the portrait feature existed (or
     // whose snapshot predates it) get one now - the only place a portrait is
     // assigned outside `declare`.

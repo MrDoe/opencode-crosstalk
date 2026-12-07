@@ -1,5 +1,20 @@
 # Wiki log
 
+## [2026-12-07] change | every session auto-names itself — no more "crosstalk"
+Every session without a declared name rendered under the plugin's own name
+(TUI fallback `?? "crosstalk"`), so the directory showed the same face for
+everyone. Added `src/core/names.ts`: a curated pool of 89 plain human first
+names (≤ 6 characters, no tool/product words like "Wiki") and
+`pickAutoName`, a deterministic FNV-1a open-addressed draw that skips names
+visible peers hold. `Mesh.declare`, `Mesh.autoDeclareFromTitle`, and a new
+startup backfill `Mesh.assignNames()` (next to `assignPortraits()` in
+`src/index.ts`) now assign names wherever a record becomes visible; the
+model's own `crosstalk_status { name }` always replaces the auto one. Tests:
+`test/names.test.ts` plus three new mesh tests; two existing tool-text
+assertions updated because peer lines now carry the name
+(`- ses_b  (Tabea)  running`). `npm run check` green (310 tests). Documented
+in [[concepts/auto-names]], README, and AGENTS.md.
+
 ## [2026-11-26] release | v0.4.0 staged after conflict-marker fix
 Merge `7dffd80` had committed unresolved conflict markers in `src/config.ts`
 (autoDeclare vs loopGuard — both kept; both features are live in

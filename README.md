@@ -386,7 +386,12 @@ may give itself a unique nickname with `crosstalk_status { name: "George" }` so
 the user can say "tell George…" and peers can address it by name in
 `crosstalk_send`. Names are case-insensitively unique among visible peers — a
 taken name is refused and names the holder — and travel with each message
-(`fromName`), so the inbox shows who is talking even mid-session.
+(`fromName`), so the inbox shows who is talking even mid-session. A session
+that never chooses one is named automatically: the mesh draws a unique human
+name from the curated pool in `src/core/names.ts` (plain first names, at most
+6 characters — never tool or product words), deterministically from the
+session id, skipping names visible peers already hold. No directory record is
+ever nameless, so no two sessions ever render under the plugin's own name.
 
 **The channel is walled to sessions provably in your project.** `scope` still
 controls what a *listing* shows, but communication is stricter: a peer is

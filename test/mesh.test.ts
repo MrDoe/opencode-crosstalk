@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { Mesh, SNAPSHOT_VERSION, LEGACY_SNAPSHOT_VERSION } from "../src/core/mesh.ts"
+import { NAME_MAX_LENGTH, NAME_POOL } from "../src/core/names.ts"
 import { createdEvent, createManualClock, createTestMesh, event, meshOptions } from "./helpers/fakes.ts"
 
 test("peers excludes the caller and decorates with unread counts and claims", async () => {
@@ -337,6 +338,65 @@ test("declare accepts a unique human name and refuses a taken one", () => {
 
   // Redeclaring the same name is not a conflict.
   assert.equal(mesh.declare("ses_self", { name: "George" }).nameConflict, undefined)
+})
+
+// ── auto-assigned names ──────────────────────────────────────────────────────
+
+test("a declaration without a name draws a unique one from the pool", () => {
+  const { mesh } = createTestMesh()
+  mesh.applyEvent(createdEvent("ses_a"))
+  mesh.applyEvent(createdEvent("ses_b"))
+
+  const a = mesh.declare("ses_a", { role: "reviewer" })
+  const b = mesh.declare("ses_b", { role: "tester" })
+  const nameA = a.view.declared?.name
+  const nameB = b.view.declared?.name
+  assert.ok(nameA !== undefined && NAME_POOL.includes(nameA), "the nameless declaration gets a pool name")
+  assert.ok(nameB !== undefined && NAME_POOL.includes(nameB))
+  assert.notEqual(nameA, nameB, "two sessions never share a name")
+  assert.ok((nameA as string).length <= NAME_MAX_LENGTH)
+
+  // A later real name replaces the auto one, and survives partial updates.
+  mesh.declare("ses_a", { name: "Zora" })
+  assert.equal(mesh.registry.get("ses_a")?.declared?.name, "Zora", "the model's choice wins")
+  assert.equal(mesh.declare("ses_a", { goal: "x" }).view.declared?.name, "Zora")
+})
+
+test("autoDeclareFromTitle names the placeholder so no session is anonymous", () => {
+  const { mesh } = createTestMesh({ avatars: personaPool })
+  mesh.applyEvent(createdEvent("ses_a", { title: "Investigate the timeout" }))
+
+  assert.equal(mesh.autoDeclareFromTitle("ses_a", "Investigate the timeout"), true)
+  const name = mesh.registry.get("ses_a")?.declared?.name
+  assert.ok(name !== undefined && NAME_POOL.includes(name), "the placeholder carries a human name")
+
+  // A rename refresh keeps the name; a real declaration may replace it.
+  mesh.autoDeclareFromTitle("ses_a", "new title")
+  assert.equal(mesh.registry.get("ses_a")?.declared?.name, name, "the placeholder keeps its name across renames")
+
+  mesh.declare("ses_a", { name: "Zora", role: "writer" })
+  assert.equal(mesh.registry.get("ses_a")?.declared?.name, "Zora")
+})
+
+test("assignNames backfills restored records that carry a task but no name", () => {
+  const { mesh } = createTestMesh()
+  mesh.restore({
+    version: SNAPSHOT_VERSION,
+    savedAt: 0,
+    peers: [
+      { sessionID: "ses_old", status: "idle", lastSeen: 1, declared: { role: "coder" } },
+      { sessionID: "ses_named", status: "idle", lastSeen: 1, declared: { name: "Rita", role: "coder" } },
+      { sessionID: "ses_quiet", status: "idle", lastSeen: 1 },
+    ],
+    claims: [],
+  })
+
+  assert.equal(mesh.assignNames(), 1, "only the task-bearing nameless record is named")
+  const old = mesh.registry.get("ses_old")?.declared?.name
+  assert.ok(old !== undefined && NAME_POOL.includes(old))
+  assert.equal(mesh.registry.get("ses_named")?.declared?.name, "Rita", "a held name is never replaced")
+  assert.equal(mesh.registry.get("ses_quiet")?.declared, undefined, "a session that never spoke stays as it is")
+  assert.equal(mesh.assignNames(), 0, "a second pass assigns nothing")
 })
 
 test("send addresses a peer by declared name, case-insensitively", async () => {

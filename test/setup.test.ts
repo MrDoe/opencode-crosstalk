@@ -174,7 +174,8 @@ test("events from the stream populate the mesh the tools read", async () => {
   } as never)
   const text = String(peers.content)
   assert.match(text, /2 found, 1 running/)
-  assert.match(text, /ses_b\s+running/)
+  // The auto-declared peers carry a human name now, between id and status.
+  assert.match(text, /ses_b\s+(\(\w+\)\s+)?running/)
   await fake.cleanup()
 })
 
@@ -462,17 +463,20 @@ test("titles auto-declare until the session speaks for itself", async () => {
   const registration = fake.rpc.registered[0]
   const directory = async () =>
     (await registration?.handlers.directory?.()) as {
-      sessions: Array<{ sessionID: string; goal?: string; summary?: string; role?: string; portrait?: string }>
+      sessions: Array<{ sessionID: string; name?: string; goal?: string; summary?: string; role?: string; portrait?: string }>
     }
 
   let entry = (await directory()).sessions.find((session) => session.sessionID === "ses_a")
   assert.equal(entry?.goal, "Fix login", "the title fills the goal while nothing is declared")
   assert.equal(entry?.summary, "Fix login", "and the live summary")
   assert.ok(entry?.portrait !== undefined, "the fallback task brings a portrait")
+  assert.ok(entry?.name !== undefined, "the placeholder carries a human name, not the plugin's")
+  const placeholderName = entry?.name
 
   await emit(fake, { type: "session.renamed", data: { sessionID: "ses_a", title: "Fix login form" } })
   entry = (await directory()).sessions.find((session) => session.sessionID === "ses_a")
   assert.equal(entry?.goal, "Fix login form", "the placeholder follows a rename")
+  assert.equal(entry?.name, placeholderName, "a rename keeps the name it already had")
 
   await fake.editor.byName("status").execute({ role: "fixer", summary: "reproducing" }, context)
   await emit(fake, { type: "session.renamed", data: { sessionID: "ses_a", title: "Renamed by hand" } })

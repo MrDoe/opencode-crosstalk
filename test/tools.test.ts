@@ -161,7 +161,9 @@ test("status reports a peer's summary on its line", async () => {
   await h.status({ summary: "porting the token refresh" }, "ses_peer")
 
   const output = await h.status({ summary: "half of auth ported" })
-  assert.match(output, /- ses_peer {2}unknown {2}summary="porting the token refresh"/)
+  // A summary-only declaration is a task, so the peer drew an auto name; the
+  // name sits between the id and the status on the peer line.
+  assert.match(output, /- ses_peer {2}(\(\w+\) {2})?unknown {2}summary="porting the token refresh"/)
   assert.doesNotMatch(output, /tell peers what you are doing right now/, "the own summary silences the hint")
 })
 

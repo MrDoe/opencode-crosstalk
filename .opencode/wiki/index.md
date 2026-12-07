@@ -2,7 +2,7 @@
 title: opencode-crosstalk wiki
 tags: [index]
 sourceRefs: [README.md, AGENTS.md]
-lastReviewed: 2026-11-05
+lastReviewed: 2026-12-07
 ---
 
 # opencode-crosstalk wiki
@@ -18,6 +18,7 @@ keep coordination working across every OpenCode session.
 ## Concepts
 
 - [[concepts/session-briefing]] — how the model learns crosstalk exists, including when it is alone.
+- [[concepts/auto-names]] — every session draws a unique human name from a curated pool; no session is anonymous.
 - [[concepts/global-installation]] — global discovery, the symlink installer, and how to verify a load.
 - [[concepts/communication-wall]] — listing is permissive; sending is walled to a provable project.
 - [[concepts/omo-slim-extension-landing]] — the nine-tool landing: reply/decline, evidence briefs, doctor self-check, click-to-focus, and the role skill kit.
