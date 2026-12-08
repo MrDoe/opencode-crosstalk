@@ -23,6 +23,7 @@ import { hasTask, portraitFor, type AvatarEntry } from "./avatar.ts"
 import { delay, systemClock, type Clock } from "./clock.ts"
 import { ClaimTable } from "./claims.ts"
 import { Mailbox, type ListOptions, type WaitResult } from "./mailbox.ts"
+import { pickAutoName } from "./names.ts"
 import { Registry, type CrosstalkEvent, type ListFilter } from "./registry.ts"
 
 export interface MeshOptions {
@@ -296,6 +297,15 @@ export class Mesh {
       workingOn: declared.workingOn ?? previous?.workingOn,
       updatedAt: this.#clock.now(),
     }
+    // A session that never chose a name still gets one: every record in the
+    // directory must carry a human nickname, or the sidebar and the peer
+    // lists fall back to the plugin's own name and every session looks like
+    // the same one. The probe skips names visible peers already hold, so the
+    // result is unique by construction and never trips `nameConflict`.
+    if (merged.name === undefined) {
+      const auto = pickAutoName(id, (candidate) => this.#nameHolder(candidate, id) !== undefined)
+      if (auto !== undefined) merged.name = auto
+    }
     peer.declared = merged
     peer.lastSeen = this.#clock.now()
     // The portrait is a one-shot decision: it is assigned when a task first
@@ -347,6 +357,77 @@ export class Mesh {
     }
     if (assigned > 0) this.#notify()
     return assigned
+  }
+
+  /**
+   * Give every task-bearing record that has no name a unique human name from
+   * the pool — the startup backfill for records restored from a snapshot
+   * written before auto-naming existed, and for sessions that never called
+   * `crosstalk_status`. One pass; returns how many names were assigned. A
+   * name already held is never touched or replaced, and a record that never
+   * declared anything stays as it is — only the directory's visible faces
+   * (a task, a frozen portrait) need a name.
+   */
+  assignNames(): number {
+    const peers = this.registry.list({ scope: "server" })
+    const taken = new Set<string>()
+    for (const peer of peers) {
+      if (peer.declared?.name !== undefined) taken.add(peer.declared.name.toLowerCase())
+    }
+    let assigned = 0
+    for (const peer of peers) {
+      if (peer.declared === undefined || peer.declared.name !== undefined) continue
+      if (!hasTask(peer.declared) && peer.portrait === undefined) continue
+      const name = pickAutoName(peer.sessionID, (candidate) => taken.has(candidate.toLowerCase()))
+      if (name === undefined) continue
+      taken.add(name.toLowerCase())
+      peer.declared = { ...peer.declared, name }
+      assigned += 1
+    }
+    if (assigned > 0) this.#notify()
+    return assigned
+  }
+
+  /**
+   * Fill a missing declaration from the session title, so the directory is
+   * never blank while the agent has not called `crosstalk_status` yet: the
+   * title becomes the goal and the live summary, and with it a task exists,
+   * so the portrait freezes and the sidebar can render.
+   *
+   * Only touches records with no declaration at all, or one still marked
+   * `auto` - a real declaration by the model owns the record from then on,
+   * and later renames never overwrite it. Re-running on `session.renamed`
+   * keeps an auto-declared record synced with the title.
+   *
+   * The placeholder is still a directory entry a peer may read and address,
+   * so a nameless record draws one from the pool exactly like `declare`
+   * does — no session sits in the directory under the plugin's fallback
+   * name. A name already on the record (auto or real) is never replaced.
+   *
+   * Returns true when the record was created or refreshed.
+   */
+  autoDeclareFromTitle(sessionID: string, title: string | undefined): boolean {
+    if (title === undefined || title === "") return false
+    const peer = this.registry.get(sessionID)
+    if (peer === undefined) return false
+    if (peer.declared !== undefined && peer.declared.auto !== true) return false
+    const now = this.#clock.now()
+    const name =
+      peer.declared?.name ?? pickAutoName(sessionID, (candidate) => this.#nameHolder(candidate, sessionID) !== undefined)
+    peer.declared = {
+      ...(name !== undefined ? { name } : {}),
+      goal: title,
+      summary: title,
+      summaryAt: now,
+      auto: true,
+      updatedAt: now,
+    }
+    if (peer.portrait === undefined) {
+      const portrait = portraitFor(this.#avatars, { sessionID, ...(name !== undefined ? { name } : {}) })
+      if (portrait !== undefined) peer.portrait = portrait
+    }
+    this.#notify()
+    return true
   }
 
   /**

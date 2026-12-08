@@ -1,5 +1,50 @@
 # Wiki log
 
+## [2026-12-07] release | 0.5.1 — `latest` restored by a fresh release
+The browser approval published both stages out of order (0.5.0 at 15:12:57Z,
+0.4.0 at 15:13:08Z), and the `latest` dist-tag follows publication order — so
+it stuck on 0.4.0, the build without auto-naming. The clean fix
+(`npm dist-tag add opencode-crosstalk@0.5.0 latest`) needs an authenticated
+CLI, but the account's only 2FA method is a security key (fingerprint,
+browser-only): no OTP is producible and the PC has no browser for the login
+flow. Resolution: cut `0.5.1` (`a81b8d5`, tag `v0.5.1`) — the only pending
+stage, so its single approval publishes it last and `latest` lands on it.
+Run 47853840085 green; approval pending in the npm web UI.
+
+## [2026-12-07] release | v0.5.0 staged — auto-assigned session names
+Pushed the auto-naming work (`2b097dd`), cut `v0.5.0` with
+`npm version minor` (`9c70bd8`), pushed `main` + tag. Run 47849529954 went
+green: check, tag-vs-package.json verification, and the OIDC stage of 0.5.0.
+Approval is pending in the npm web UI (browser 2FA — staged versions cannot
+be approved with an OIDC token); the 0.4.0 stage from 2026-11-26 is still
+awaiting approval too, so the live version remains 0.3.0 until one lands.
+
+## [2026-12-07] change | every session auto-names itself — no more "crosstalk"
+Every session without a declared name rendered under the plugin's own name
+(TUI fallback `?? "crosstalk"`), so the directory showed the same face for
+everyone. Added `src/core/names.ts`: a curated pool of 89 plain human first
+names (≤ 6 characters, no tool/product words like "Wiki") and
+`pickAutoName`, a deterministic FNV-1a open-addressed draw that skips names
+visible peers hold. `Mesh.declare`, `Mesh.autoDeclareFromTitle`, and a new
+startup backfill `Mesh.assignNames()` (next to `assignPortraits()` in
+`src/index.ts`) now assign names wherever a record becomes visible; the
+model's own `crosstalk_status { name }` always replaces the auto one. Tests:
+`test/names.test.ts` plus three new mesh tests; two existing tool-text
+assertions updated because peer lines now carry the name
+(`- ses_b  (Tabea)  running`). `npm run check` green (310 tests). Documented
+in [[concepts/auto-names]], README, and AGENTS.md.
+
+## [2026-11-26] release | v0.4.0 staged after conflict-marker fix
+Merge `7dffd80` had committed unresolved conflict markers in `src/config.ts`
+(autoDeclare vs loopGuard — both kept; both features are live in
+`src/index.ts` and `src/tools/index.ts`), and the same merge lost the
+`normalizeResource` import in `src/tui/index.tsx`. Fixed in `f360982` +
+`e0c27dc`, `npm run check` green (304 tests), cut `v0.4.0` with
+`npm version minor`; run 45793715041 staged `0.4.0`
+(id 70a3e9d1-79bd-4752-8b46-8e52290f5c37, tag latest). Approval in the npm
+web UI pending. The global install is the `opencode.jsonc` path entry to the
+checkout, so it runs 0.4.0 code already.
+
 ## [2026-11-24] ingest | OMO-Slim extension landing — nine tools, briefs, roles
 
 ## [2026-10-29] seed | runtime, install, and coordination wall
@@ -36,3 +81,13 @@ with no token at all. One-time setup on npmjs.com: package Settings → Trusted
 publishing → GitHub Actions, `MrDoe` / `opencode-crosstalk` / `publish.yml`;
 the config must complete its first publish within 2 days. `npm stage list` and
 `npm stage approve` cannot use OIDC, so approval stays in the browser.
+
+## [2026-11-05] change | inferred tool modes replace the host's Missing key error
+The host validates tool input against the JSON Schema before `execute`, so a
+missing `required` key produced the bare `Invalid arguments for tool … Missing
+key` block with no accepted values. Made `crosstalk_claim.action` optional and
+inferred (`resources` → claim, otherwise list), and made `crosstalk_wait.for`
+optional and inferred from exactly one of `sessionID`/`resource`; both refusals
+that remain now read as prose. `readEnum` errors append the received value.
+Tests, README, AGENTS.md updated. Documented the rule and the two-phase
+validation in [[concepts/tool-argument-errors]].

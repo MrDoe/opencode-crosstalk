@@ -14,9 +14,11 @@ export type Scope = "project" | "location" | "server"
 /** What a session told the mesh about itself through `crosstalk_status`. */
 export interface Declared {
   /**
-   * A unique human name chosen by the session, so the user can say "tell
-   * George…" and peers can address it in `crosstalk_send`. Optional; the
-   * session id stays the authoritative identity.
+   * A unique human name, so the user can say "tell George…" and peers can
+   * address it in `crosstalk_send`. Optional on input: a session that never
+   * chose one is named automatically from the curated pool in
+   * `src/core/names.ts` (see `Mesh.assignNames`), so no directory record is
+   * ever nameless. The session id stays the authoritative identity.
    */
   name?: string
   role?: string
@@ -45,6 +47,13 @@ export interface Declared {
    * frozen on the peer record — see `Peer.portrait`.
    */
   avatar?: string
+  /**
+   * True while the mesh filled this record from the session title as a
+   * fallback (`autoDeclare`), before the session ever called
+   * `crosstalk_status`. Any real declaration clears it; until then, renames
+   * keep the fallback goal and summary in step with the title.
+   */
+  auto?: boolean
   updatedAt?: number
 }
 
