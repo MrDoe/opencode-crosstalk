@@ -1,5 +1,19 @@
 # Wiki log
 
+## [2026-12-10] change | a session's name is frozen once assigned
+`Mesh.declare` used to let a later `crosstalk_status { name }` replace the
+auto-drawn name ("the model's choice wins"). That let a session's rendered
+identity drift — and because the TUI writes the name into the tab title and
+only strips a prefix matching the *current* name, a rename stacked the old
+name into the title (`Sylvia: George: My task`). Names are now frozen: a
+differing `name` on an already-named record is dropped (the rest of the
+declaration still lands) and reported as `nameFrozen`, which `crosstalk_status`
+surfaces as a hint. The "model's choice wins" tests flipped to freeze
+assertions, and the RPC-directory test declares its name with `autoDeclare:
+false` so it is the first (and only) name. Escape hatch: `autoDeclare: false`.
+`npm run check` green (311 tests). Documented in [[concepts/auto-names]],
+README, and AGENTS.md.
+
 ## [2026-12-07] release | 0.5.1 — `latest` restored by a fresh release
 The browser approval published both stages out of order (0.5.0 at 15:12:57Z,
 0.4.0 at 15:13:08Z), and the `latest` dist-tag follows publication order — so

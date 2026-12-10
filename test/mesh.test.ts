@@ -342,6 +342,28 @@ test("declare accepts a unique human name and refuses a taken one", () => {
 
 // ── auto-assigned names ──────────────────────────────────────────────────────
 
+test("a name is frozen once assigned: the first name sticks, a second is refused", () => {
+  const { mesh } = createTestMesh()
+  mesh.applyEvent(createdEvent("ses_a"))
+
+  // The first explicit name lands — the record was nameless, so this is its one name.
+  const first = mesh.declare("ses_a", { name: "Ada", role: "reviewer" })
+  assert.equal(first.nameFrozen, undefined)
+  assert.equal(first.view.declared?.name, "Ada")
+
+  // A different name is refused; the rest of the declaration still lands.
+  const second = mesh.declare("ses_a", { name: "George", goal: "ship it" })
+  assert.equal(second.nameFrozen?.held, "Ada")
+  assert.equal(mesh.registry.get("ses_a")?.declared?.name, "Ada", "the frozen name is kept")
+  assert.equal(mesh.registry.get("ses_a")?.declared?.goal, "ship it", "the rest still lands")
+  assert.equal(mesh.registry.get("ses_a")?.declared?.role, "reviewer", "earlier fields survive")
+
+  // Re-declaring the same name is a no-op, not a freeze report.
+  const same = mesh.declare("ses_a", { name: "Ada" })
+  assert.equal(same.nameFrozen, undefined)
+  assert.equal(same.view.declared?.name, "Ada")
+})
+
 test("a declaration without a name draws a unique one from the pool", () => {
   const { mesh } = createTestMesh()
   mesh.applyEvent(createdEvent("ses_a"))
@@ -356,10 +378,13 @@ test("a declaration without a name draws a unique one from the pool", () => {
   assert.notEqual(nameA, nameB, "two sessions never share a name")
   assert.ok((nameA as string).length <= NAME_MAX_LENGTH)
 
-  // A later real name replaces the auto one, and survives partial updates.
-  mesh.declare("ses_a", { name: "Zora" })
-  assert.equal(mesh.registry.get("ses_a")?.declared?.name, "Zora", "the model's choice wins")
-  assert.equal(mesh.declare("ses_a", { goal: "x" }).view.declared?.name, "Zora")
+  // The auto-drawn name is frozen: a later explicit name is dropped (the rest
+  // of the declaration still lands), and partial updates keep the frozen name.
+  const refused = mesh.declare("ses_a", { name: "Zora", role: "writer" })
+  assert.equal(refused.nameFrozen?.held, nameA, "the auto-drawn name is frozen")
+  assert.equal(mesh.registry.get("ses_a")?.declared?.name, nameA, "the frozen name survives")
+  assert.equal(mesh.registry.get("ses_a")?.declared?.role, "writer", "the rest of the declaration still lands")
+  assert.equal(mesh.declare("ses_a", { goal: "x" }).view.declared?.name, nameA)
 })
 
 test("autoDeclareFromTitle names the placeholder so no session is anonymous", () => {
@@ -370,12 +395,15 @@ test("autoDeclareFromTitle names the placeholder so no session is anonymous", ()
   const name = mesh.registry.get("ses_a")?.declared?.name
   assert.ok(name !== undefined && NAME_POOL.includes(name), "the placeholder carries a human name")
 
-  // A rename refresh keeps the name; a real declaration may replace it.
+  // A rename refresh keeps the name; the name is frozen, so a real declaration
+  // cannot replace it either — but the rest of that declaration still lands.
   mesh.autoDeclareFromTitle("ses_a", "new title")
   assert.equal(mesh.registry.get("ses_a")?.declared?.name, name, "the placeholder keeps its name across renames")
 
-  mesh.declare("ses_a", { name: "Zora", role: "writer" })
-  assert.equal(mesh.registry.get("ses_a")?.declared?.name, "Zora")
+  const refused = mesh.declare("ses_a", { name: "Zora", role: "writer" })
+  assert.equal(refused.nameFrozen?.held, name, "the frozen name is reported")
+  assert.equal(mesh.registry.get("ses_a")?.declared?.name, name, "the name is frozen, not replaced")
+  assert.equal(mesh.registry.get("ses_a")?.declared?.role, "writer", "the rest of the declaration still lands")
 })
 
 test("assignNames backfills restored records that carry a task but no name", () => {

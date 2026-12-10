@@ -126,6 +126,13 @@ export interface DeclareResult {
    * changed. `holder` is the session that owns the name.
    */
   nameConflict?: { name: string; holder: string }
+  /**
+   * This session already carries its one name and the caller asked for a
+   * different one. The rest of the declaration was applied; only the name was
+   * dropped. A name is frozen once assigned — auto-drawn or explicit — so a
+   * session keeps exactly one name for life. `held` is the frozen name.
+   */
+  nameFrozen?: { held: string }
 }
 
 /**
@@ -278,16 +285,23 @@ export class Mesh {
   declare(sessionID: string, declared: Declared): DeclareResult {
     const id = sessionIDOrThrow(sessionID)
     const peer = this.ensureSelf(id)
-    // A name is a nickname, not identity: it must be unique among the peers
-    // the session can see, and a taken name is refused without touching the
-    // rest of the declaration.
-    if (declared.name !== undefined && declared.name !== peer.declared?.name) {
-      const holder = this.#nameHolder(declared.name, id)
-      if (holder) return { view: this.view(id), nameConflict: { name: declared.name, holder } }
-    }
     const previous = peer.declared
+    // A name is a nickname, not identity, and it is frozen once assigned: every
+    // session keeps exactly one name for life. A differing name on an
+    // already-named record is dropped — the rest of the declaration still
+    // lands — and the caller is told which name it is frozen to. A nameless
+    // record taking a name another visible session holds is refused outright.
+    const requested = declared.name
+    const frozen =
+      requested !== undefined && requested !== previous?.name && previous?.name !== undefined
+        ? previous.name
+        : undefined
+    if (frozen === undefined && requested !== undefined && requested !== previous?.name) {
+      const holder = this.#nameHolder(requested, id)
+      if (holder) return { view: this.view(id), nameConflict: { name: requested, holder } }
+    }
     const merged: Declared = {
-      name: declared.name ?? previous?.name,
+      name: frozen ?? requested ?? previous?.name,
       role: declared.role ?? previous?.role,
       goal: declared.goal ?? previous?.goal,
       summary: declared.summary ?? previous?.summary,
@@ -321,7 +335,7 @@ export class Mesh {
       if (portrait !== undefined) peer.portrait = portrait
     }
     this.#notify()
-    return { view: this.view(id) }
+    return frozen !== undefined ? { view: this.view(id), nameFrozen: { held: frozen } } : { view: this.view(id) }
   }
 
   /** The visible session that already declared `name`, if any. */

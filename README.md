@@ -390,8 +390,12 @@ taken name is refused and names the holder — and travel with each message
 that never chooses one is named automatically: the mesh draws a unique human
 name from the curated pool in `src/core/names.ts` (plain first names, at most
 6 characters — never tool or product words), deterministically from the
-session id, skipping names visible peers already hold. No directory record is
-ever nameless, so no two sessions ever render under the plugin's own name.
+session id, skipping names visible peers already hold. A name is **frozen once
+assigned** — auto-drawn or explicit — so a session keeps exactly one name for
+life: a later `crosstalk_status { name }` carrying a different name is refused
+(the rest of the declaration still lands), with `autoDeclare: false` as the
+escape hatch for choosing the name yourself. No directory record is ever
+nameless, so no two sessions ever render under the plugin's own name.
 
 **The channel is walled to sessions provably in your project.** `scope` still
 controls what a *listing* shows, but communication is stricter: a peer is

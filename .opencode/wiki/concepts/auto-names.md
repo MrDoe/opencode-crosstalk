@@ -2,7 +2,7 @@
 title: Auto-assigned session names
 tags: [concept, names, directory, tui]
 sourceRefs: [src/core/names.ts, src/core/mesh.ts, src/index.ts, src/tui/index.tsx]
-lastReviewed: 2026-12-07
+lastReviewed: 2026-12-10
 ---
 
 # Auto-assigned session names
@@ -43,9 +43,10 @@ it finds a name the caller reports as free. Consequences:
 Three places in `Mesh`, one rule — *a record that shows up in the directory
 gets a name*:
 
-1. `declare()` — a real declaration without a name draws one after the merge;
-   a later `crosstalk_status { name }` replaces it (the model's choice always
-   wins).
+1. `declare()` — a real declaration without a name draws one after the merge.
+   A name is **frozen once assigned**: a later `crosstalk_status { name }`
+   carrying a different name is refused (the rest of the declaration still
+   lands), so a session keeps exactly one name for life.
 2. `autoDeclareFromTitle()` — the title placeholder is a directory entry a
    peer may read and address, so it names itself the same way; renames keep
    the name it already has.
@@ -58,6 +59,19 @@ gets a name*:
 Names persist through the snapshot like any declared field — no
 `SNAPSHOT_VERSION` bump, because old snapshots simply lack names and the
 backfill fills them.
+
+## One name, frozen
+
+A name is assigned once and never replaced. `Mesh.declare` drops a differing
+`name` on an already-named record — the rest of the declaration still lands —
+and reports it as `nameFrozen`, which `crosstalk_status` turns into a hint:
+*"your name is frozen to X"*. Freezing is what keeps a session's rendered
+identity singular. The TUI writes the name into the tab title as `Name: base`
+and only strips a prefix matching the *current* name, so before the freeze a
+rename stacked the old name into the title (`Sylvia: George: My task`). With
+the name frozen, that accumulation is unreachable. The escape hatch is
+`autoDeclare: false` — no placeholder name is drawn, so the first declaration
+carries the session's one name.
 
 ## Side effects worth knowing
 

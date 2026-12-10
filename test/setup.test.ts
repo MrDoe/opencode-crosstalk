@@ -386,7 +386,9 @@ test("cleanup disposes the tools and the hook, and stops consuming events", asyn
 })
 
 test("the RPC directory exposes declared sessions", async () => {
-  const fake = await setup()
+  // Names are frozen once assigned, so the declared name below must be this
+  // session's first — autoDeclare is off to keep the title from drawing one.
+  const fake = await setup({ autoDeclare: false })
   await emit(fake, {
     type: "session.created",
     data: { sessionID: "ses_a", projectID: "proj-1", location: { directory: "/repo" }, title: "one" },

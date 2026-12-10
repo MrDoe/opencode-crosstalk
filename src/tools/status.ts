@@ -101,6 +101,11 @@ export function statusTool(deps: ToolDeps): CrosstalkToolInfo {
         // the self-check line agree about a refused twin install.
         const health = guardHealth()
         const hints: string[] = []
+        if (declared.nameFrozen) {
+          hints.push(
+            `your name is frozen to "${declared.nameFrozen.held}" — each session keeps exactly one name; the rest of your declaration was applied`,
+          )
+        }
         // A call without fields declares nothing - it only reads. Say so while
         // the record still has no task-bearing declaration of its own: an
         // agent that ran this tool bare otherwise believes it joined.
