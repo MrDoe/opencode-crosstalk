@@ -1,5 +1,14 @@
 # Wiki log
 
+## [2026-12-14] release | 0.5.2 — the session-name freeze
+Cut `0.5.2` (`212c780`, tag `v0.5.2`) for the name freeze (`98862df`): a name
+is assigned once and never replaced, so a session keeps exactly one name and
+the TUI tab title can no longer stack an old one. Run 49282759938 green —
+check, tag-vs-package.json verification, and the OIDC stage of 0.5.2. Approval
+pending in the npm web UI. Caveat: `latest` is still 0.4.0 (the Dec 7
+out-of-order artifact) and the 0.5.1 stage was never approved, so approve 0.5.2
+last — or alone — and `latest` lands on it.
+
 ## [2026-12-10] change | a session's name is frozen once assigned
 `Mesh.declare` used to let a later `crosstalk_status { name }` replace the
 auto-drawn name ("the model's choice wins"). That let a session's rendered
